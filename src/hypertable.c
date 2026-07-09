@@ -2420,6 +2420,20 @@ ts_hypertable_status_text(PG_FUNCTION_ARGS)
 	PG_RETURN_DATUM(makeArrayResult(astate, CurrentMemoryContext));
 }
 
+/* Mark the hypertable as having opted into direct compress. */
+bool
+ts_hypertable_set_direct_compress(Hypertable *ht)
+{
+	return ts_hypertable_add_status(ht, HYPERTABLE_STATUS_DIRECT_COMPRESS);
+}
+
+/* Clear the direct compress status flag on the hypertable. */
+bool
+ts_hypertable_unset_direct_compress(Hypertable *ht)
+{
+	return ts_hypertable_clear_status(ht, HYPERTABLE_STATUS_DIRECT_COMPRESS);
+}
+
 DimensionSlice *
 ts_chunk_get_osm_slice_and_lock(int32 osm_chunk_id, int32 time_dim_id, LockTupleMode tuplockmode,
 								LOCKMODE tablelockmode)
