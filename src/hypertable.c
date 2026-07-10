@@ -1059,7 +1059,7 @@ ts_hypertable_find_chunk_for_point(const Hypertable *h, const Point *point, LOCK
 			chunk = ts_hypertable_chunk_store_add(h, chunk);
 		}
 	}
-	else if (!ts_chunk_lock_if_exists(chunk->table_id, lockmode))
+	else if (!ts_chunk_lock_if_exists(chunk->fd.relid, lockmode))
 	{
 		return NULL;
 	}
@@ -1067,7 +1067,7 @@ ts_hypertable_find_chunk_for_point(const Hypertable *h, const Point *point, LOCK
 #ifdef USE_ASSERT_CHECKING
 	if (chunk)
 	{
-		Relation chunk_rel = RelationIdGetRelation(chunk->table_id);
+		Relation chunk_rel = RelationIdGetRelation(chunk->fd.relid);
 		Assert(CheckRelationLockedByMe(chunk_rel, lockmode, true));
 		RelationClose(chunk_rel);
 	}

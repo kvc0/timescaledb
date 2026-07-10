@@ -987,7 +987,7 @@ build_column_map(const CompressionSettings *settings, const TupleDesc in_desc,
 				Ensure(!is_orderby || has_minmax_metadata || has_firstlast_metadata,
 					   "orderby columns must have sparse index metadata");
 
-				*column = (PerColumn){
+				*column = (PerColumn) {
 					.compressor = compressor_for_type(attr->atttypid),
 					.segmentby_column_index = -1,
 				};
@@ -1001,7 +1001,7 @@ build_column_map(const CompressionSettings *settings, const TupleDesc in_desc,
 						 NameStr(attr->attname));
 				}
 				int16 index = ts_array_position(settings->fd.segmentby, NameStr(attr->attname));
-				*column = (PerColumn){
+				*column = (PerColumn) {
 					.segment_info = segment_info_new(attr),
 					.segmentby_column_index = index,
 				};
@@ -1150,20 +1150,20 @@ compressor_apply_segmentby_and_rebuild(RowCompressor *old_compressor, BulkWriter
 	}
 
 	/* Can happen for partial chunks, but problematic if happening otherwise */
-	if (!CheckRelationOidLockedByMe(src_chunk->table_id, AccessExclusiveLock, false))
+	if (!CheckRelationOidLockedByMe(src_chunk->fd.relid, AccessExclusiveLock, false))
 	{
 		/* Since the segmentby rebuild is triggered by a DML, expect at least RowExclusiveLock */
-		Ensure(CheckRelationOidLockedByMe(src_chunk->table_id, RowExclusiveLock, true),
+		Ensure(CheckRelationOidLockedByMe(src_chunk->fd.relid, RowExclusiveLock, true),
 			   "hypertable chunk \"%s\".\"%s\" must have at least a RowExclusiveLock "
 			   "to apply segmentby",
-			   NameStr(src_chunk->fd.schema_name),
-			   NameStr(src_chunk->fd.table_name));
+			   ts_chunk_get_schema_name(src_chunk),
+			   ts_chunk_get_table_name(src_chunk));
 
 		elog(DEBUG1,
 			 "chunk \"%s\".\"%s\" does not have AccessExclusiveLock "
 			 "but trying to apply segmentby",
-			 NameStr(src_chunk->fd.schema_name),
-			 NameStr(src_chunk->fd.table_name));
+			 ts_chunk_get_schema_name(src_chunk),
+			 ts_chunk_get_table_name(src_chunk));
 	}
 
 	Ensure(CheckRelationOidLockedByMe(old_compressed_relid, AccessExclusiveLock, false),
@@ -1197,7 +1197,7 @@ compressor_apply_segmentby_and_rebuild(RowCompressor *old_compressor, BulkWriter
 		return;
 	}
 
-	Relation in_rel = table_open(src_chunk->table_id, NoLock);
+	Relation in_rel = table_open(src_chunk->fd.relid, NoLock);
 
 	/* Create before drop. We must update settings first to point to the new chunk. */
 	rename_compressed_chunk_for_replacement(old_compressed_relid);
@@ -1314,7 +1314,7 @@ row_compressor_init(RowCompressor *row_compressor, const CompressionSettings *se
 																 ALLOCSET_DEFAULT_SIZES);
 	MemoryContext old_context = MemoryContextSwitchTo(row_compressor_context);
 
-	*row_compressor = (RowCompressor){
+	*row_compressor = (RowCompressor) {
 		.row_compressor_context = row_compressor_context,
 		.per_row_ctx = AllocSetContextCreate(row_compressor_context,
 											 "compress chunk per-row",
@@ -1840,7 +1840,7 @@ segment_info_new(Form_pg_attribute column_attr)
 
 	SegmentInfo *segment_info = palloc(sizeof(*segment_info));
 
-	*segment_info = (SegmentInfo){
+	*segment_info = (SegmentInfo) {
 		.attnum = column_attr->attnum,
 		.attname = pstrdup(NameStr(column_attr->attname)),
 		.typlen = column_attr->attlen,
@@ -2226,7 +2226,7 @@ create_per_compressed_column(RowDecompressor *decompressor, bool internal_error)
 
 		if (!AttributeNumberIsValid(decompressed_colnum))
 		{
-			*per_compressed_col = (PerCompressedColumn){
+			*per_compressed_col = (PerCompressedColumn) {
 				.decompressed_column_offset = -1,
 			};
 			continue;
@@ -2251,7 +2251,7 @@ create_per_compressed_column(RowDecompressor *decompressor, bool internal_error)
 							col_name)));
 		}
 
-		*per_compressed_col = (PerCompressedColumn){
+		*per_compressed_col = (PerCompressedColumn) {
 			.decompressed_column_offset = decompressed_column_offset,
 			.is_compressed = is_compressed,
 			.decompressed_type = decompressed_type,
@@ -3134,7 +3134,7 @@ tsl_compressed_data_in(PG_FUNCTION_ARGS)
 	}
 
 	decoded[decoded_len] = '\0';
-	data = (StringInfoData){
+	data = (StringInfoData) {
 		.data = (char *) decoded,
 		.len = decoded_len,
 		.maxlen = decoded_len,

@@ -64,7 +64,6 @@ typedef struct Chunk
 {
 	FormData_chunk fd;
 	char relkind;
-	Oid table_id;
 	Oid hypertable_relid;
 
 	/*
@@ -166,7 +165,15 @@ ts_chunk_get_by_name_with_memory_context(const char *schema_name, const char *ta
 										 MemoryContext mctx, bool fail_if_not_found);
 extern TSDLLEXPORT void ts_chunk_insert_lock(const Chunk *chunk, LOCKMODE lock);
 
+/*
+ * A chunk's schema and table name are not stored in the catalog; they are
+ * looked up from the chunk relation on demand.
+ */
+extern TSDLLEXPORT char *ts_chunk_get_schema_name(const Chunk *chunk);
+extern TSDLLEXPORT char *ts_chunk_get_table_name(const Chunk *chunk);
+
 extern TSDLLEXPORT Oid ts_chunk_create_table(const Chunk *chunk, const Hypertable *ht,
+											 const char *schema_name, const char *table_name,
 											 const char *tablespacename);
 extern TSDLLEXPORT Chunk *ts_chunk_get_by_id_with_slice_lock(int32 id, LOCKMODE chunk_lockmode,
 															 const ScanTupLock *slice_lock,
@@ -261,7 +268,7 @@ extern TSDLLEXPORT void ts_chunk_detach_by_relid(Oid relid);
 		Assert(chunk);                                                                             \
 		Assert((chunk)->fd.id > 0);                                                                \
 		Assert((chunk)->fd.hypertable_id > 0);                                                     \
-		Assert(OidIsValid((chunk)->table_id));                                                     \
+		Assert(OidIsValid((chunk)->fd.relid));                                                     \
 		Assert(OidIsValid((chunk)->hypertable_relid));                                             \
 		Assert((chunk)->cube);                                                                     \
 		Assert((chunk)->relkind == RELKIND_RELATION || (chunk)->relkind == RELKIND_FOREIGN_TABLE); \
